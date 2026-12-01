@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 140" width="420" height="140">
+  <polygon points="70,12 64,64 24,46" fill="#9a9a9a"/><polygon points="64,64 106,108 70,130" fill="#9a9a9a" opacity="0.6"/>
+  <g fill="none" stroke="#111111" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <polygon points="70,12 114,42 106,108 70,130 32,106 24,46"/>
+    <polyline points="70,12 64,64 106,108"/><polyline points="24,46 64,64 114,42"/><polyline points="32,106 64,64 70,130"/></g>
+  <text x="152" y="94" font-family="Charter, 'Iowan Old Style', Georgia, 'Times New Roman', serif" font-size="64" font-weight="700" fill="#111111">brain</text>
+</svg>

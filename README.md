@@ -1,4 +1,9 @@
-# brain
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.png">
+    <img src="assets/logo.png" alt="brain" width="360">
+  </picture>
+</h1>
 
 A second brain for [Claude Code](https://docs.anthropic.com/en/docs/claude-code). brain logs every Claude Code
 session, with the time you spent, into an Obsidian vault. It then hands that knowledge back to Claude in later
