@@ -1222,9 +1222,12 @@ def _clean_bullet(s):
 
 def daily_efforts(day, vault, project=None):
     """(active, {project: [bullets]}) from the daily note's ## Summary: the work done that day, nothing pending."""
-    path = os.path.join(vault, "📅 Daily Notes", str(day.year), f"{day.isoformat()}.md")
-    if not os.path.exists(path):  # older flat layout
-        path = os.path.join(vault, "📅 Daily Notes", f"{day.isoformat()}.md")
+    base = os.path.join(vault, "📅 Daily Notes")
+    for path in (os.path.join(base, str(day.year), day.strftime("%Y-%m"), f"{day.isoformat()}.md"),  # year/month
+                 os.path.join(base, str(day.year), f"{day.isoformat()}.md"),                          # older layouts
+                 os.path.join(base, f"{day.isoformat()}.md")):
+        if os.path.exists(path):
+            break
     if not os.path.exists(path):
         return None, {}
     with open(path, encoding="utf-8") as f:

@@ -108,7 +108,7 @@ rewritten when it changes.
 ```
 <vault>/
 ├── 🏠 Home.md                          generated start page; never edit it
-├── 📅 Daily Notes/<year>/YYYY-MM-DD.md  what you did that day, and for how long
+├── 📅 Daily Notes/<year>/<year-month>/YYYY-MM-DD.md  what you did that day, and for how long
 ├── 🗂️ Projects/<Project>/               active projects, one folder each
 │   ├── <Project>.md                    hub: what it is, Now, Open items, Versions, Notes
 │   ├── <Short> — Decisions.md          what was chosen, why, and what was rejected

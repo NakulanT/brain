@@ -29,8 +29,10 @@ class Layout(unittest.TestCase):
         write(cls.v, "📚 Knowledge/Git tips.md", "# Git tips\n\nUse rebase.\n")                  # no type: learning
         write(cls.v, "📚 Knowledge/ffmpeg.md", "---\ntype: command\n---\n\n# ffmpeg\n\nconcat.\n")
         write(cls.v, "🗄️ Archive/Old POC.md", "# Old POC\n\nDone in a day.\n")                 # no type: archive
-        write(cls.v, "📅 Daily Notes/2026/2026-11-30.md", "---\ntype: daily\nactive: 2h\n---\n\n## Summary\n\n"
+        write(cls.v, "📅 Daily Notes/2026/2026-11/2026-11-30.md", "---\ntype: daily\nactive: 2h\n---\n\n## Summary\n\n"
               "### Demo\n- Trained v2 to 91% accuracy.\n")
+        write(cls.v, "📅 Daily Notes/2026/2026-11-29.md", "---\ntype: daily\nactive: 1h\n---\n\n## Summary\n\n"
+              "### Demo\n- Older year-only layout.\n")
         write(cls.v, "⚙️ System/Templates/Daily Note.md", "template\n")
         write(cls.v, "🔒 Private/keys.md", "secret\n")
         cls.idx = brainkb.build_index(cls.v, force=True)
@@ -69,10 +71,14 @@ class Layout(unittest.TestCase):
                  [i["key"] for g in groups.values() for i in g["notes"]]
         self.assertNotIn("Old POC", listed)
 
-    def test_efforts_reads_year_folder(self):
+    def test_efforts_reads_month_folder(self):
         active, by = brainmain.daily_efforts(dt.date(2026, 11, 30), self.v)
         self.assertEqual(active, "2h")
         self.assertIn("Demo", by)
+
+    def test_efforts_still_reads_older_year_folder(self):
+        active, _ = brainmain.daily_efforts(dt.date(2026, 11, 29), self.v)
+        self.assertEqual(active, "1h")
 
 
 if __name__ == "__main__":

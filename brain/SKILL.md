@@ -50,7 +50,7 @@ Brain logs sessions automatically:
   billed. `brain status` shows each run's API-equivalent cost.
 
 **Vault layout** (six folders):
-- `📅 Daily Notes/<year>/`: one note per day.
+- `📅 Daily Notes/<year>/<year-month>/`: one note per day.
 - `🗂️ Projects/`: active projects only. Each has its hub, `versions/` and
   `topics/`, and optionally `research/` and `archive/`.
 - `📚 Knowledge/`: flat; reusable notes with `type:` learning, command or bug.

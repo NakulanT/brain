@@ -30,8 +30,9 @@ what made the old notes long and contradictory.
   `~/Documents/Obsidian Vault`). In auto mode, use the vault path the prompt
   gives (it is also the working directory) instead.
 - Six top-level folders:
-  - `📅 Daily Notes/YYYY/YYYY-MM-DD.md`: one folder per year. The date must be
-    a real calendar date; check it before creating the file.
+  - `📅 Daily Notes/YYYY/YYYY-MM/YYYY-MM-DD.md`: a folder per year, and a
+    folder per month inside it (e.g. `📅 Daily Notes/2026/2026-11/2026-11-30.md`).
+    The date must be a real calendar date; check it before creating the file.
   - `🗂️ Projects/`: active projects only, one folder each (below).
   - `📚 Knowledge/`: reusable knowledge in one flat folder; each note's
     `type:` says what it is (`learning`, `command` or `bug`).
