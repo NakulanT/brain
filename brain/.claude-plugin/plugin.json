@@ -1,0 +1,13 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "brain",
+  "version": "0.2.0",
+  "description": "Personal second brain: auto-logs Claude Code sessions (with time) into an Obsidian vault, gives Claude read-only KB tools and a session catalogue, skips repeated work, and lints the KB.",
+  "author": {
+    "name": "Nakulan T",
+    "url": "https://github.com/NakulanT"
+  },
+  "skills": [
+    "./"
+  ]
+}

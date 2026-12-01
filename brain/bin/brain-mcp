@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""brain MCP server (stdio, JSON-RPC 2.0, stdlib only). It gives Claude read-only
+access to the Obsidian knowledge base: kb_search, kb_get, kb_list, kb_related, kb_tried."""
+import json
+import os
+import sys
+import traceback
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import brainkb  # noqa: E402
+import brainvec  # noqa: E402
+
+CFG_PATH = os.path.join(brainkb.STATE, "config.json")
+DEFAULT_VAULT = os.path.join(os.path.expanduser("~"), "Documents", "Obsidian Vault")
+
+INSTRUCTIONS = """brain is the user's personal knowledge base: their Obsidian vault of project hubs, one note per version, topic notes, learning notes, commands and daily logs, written automatically from past sessions.
+- Before re-investigating, re-deriving or re-running something that may already be known (past results, decisions, why something was dropped, what a version changed, how a tool is used), call kb_search first, then kb_get on the best hit (pass `section` to read just one part).
+- Questions like "what did we find / decide / try", "what was vN's result" and "where were we" should be answered from these notes, citing the note name.
+- Notes may be out of date. Treat them as the user's record, not ground truth; if the code or data now disagrees, say so.
+- These tools are read-only. Notes are written by the logday skill (automatically at session end), never by you through these tools."""
+
+TOOLS = [
+    {"name": "kb_search",
+     "description": "Search the user's knowledge base (project hubs, version notes, topics, learning notes, commands, "
+                    "bugs, daily logs). Returns ranked note keys with one-line summaries and the best-matching section.",
+     "inputSchema": {"type": "object", "properties": {
+         "query": {"type": "string", "description": "Keywords or a plain question, e.g. 'target price rule accuracy'"},
+         "project": {"type": "string", "description": "Optional project slug to boost, e.g. 'acme-quote-model'"},
+         "type": {"type": "string", "enum": ["project", "version", "topic", "learning", "command", "bug", "daily",
+                                             "detail", "project-doc", "line", "assumption", "fact", "source", "risk", "decision", "question", "experiment"], "description": "Optional note type filter"},
+         "limit": {"type": "integer", "default": 8}}, "required": ["query"]}},
+    {"name": "kb_tried",
+     "description": "Before starting a new experiment, model version or approach: has this, or something like it, "
+                    "been tried before? Returns the closest past versions (with verdict), Decisions rows and research "
+                    "items (with why they stopped). Matches by meaning, not just words.",
+     "inputSchema": {"type": "object", "properties": {
+         "idea": {"type": "string", "description": "The idea in plain words, e.g. 'tooling cost per process'"},
+         "project": {"type": "string", "description": "Optional project slug to prefer"}}, "required": ["idea"]}},
+    {"name": "kb_get",
+     "description": "Read one note by key (its name, e.g. 'Acme Quote v14'; aliases and close matches work). Pass "
+                    "`section` (a heading such as 'Results', 'Decision', 'Open items', 'Current state') to get just "
+                    "that part. Superseded versions come with a warning naming the current one.",
+     "inputSchema": {"type": "object", "properties": {
+         "key": {"type": "string"}, "section": {"type": "string"}}, "required": ["key"]}},
+    {"name": "kb_list",
+     "description": "List notes, with one-line summaries, optionally for one project and/or one type.",
+     "inputSchema": {"type": "object", "properties": {
+         "project": {"type": "string"}, "type": {"type": "string"}}}},
+    {"name": "kb_related",
+     "description": "Show what a note links to, what links to it, and the daily notes that mention it.",
+     "inputSchema": {"type": "object", "properties": {"key": {"type": "string"}}, "required": ["key"]}},
+]
+
+
+def vault():
+    try:
+        with open(CFG_PATH) as f:
+            return json.load(f).get("vault", DEFAULT_VAULT)
+    except (OSError, json.JSONDecodeError):
+        return DEFAULT_VAULT
+
+
+def settings():
+    try:
+        with open(CFG_PATH) as f:
+            c = json.load(f)
+    except (OSError, json.JSONDecodeError):
+        c = {}
+    return c.get("search_mode", "hybrid"), c.get("embed_model", brainvec.DEFAULT_MODEL)
+
+
+def call(name, args):
+    idx = brainkb.build_index(vault())
+    mode, model = settings()
+    if name == "kb_tried":
+        lines = brainvec.tried(idx, args["idea"], args.get("project"), model, mode)
+        return ("Closest past work (versions, decisions, research):\n" + "\n".join(lines)) if lines else \
+            "Nothing like this in past versions, decisions or research."
+    if name == "kb_search":
+        hits = brainvec.search(idx, args["query"], args.get("project"), args.get("type"), int(args.get("limit", 8)),
+                               model=model, mode=mode)
+        if not hits:
+            return "No matching notes."
+        return "\n".join(f"{i}. [{h['type']}] {h['key']}" + (f" ({h['status']})" if h["status"] else "")
+                         + (f" · project {h['project']}" if h["project"] else "")
+                         + f"\n   {h['summary'][:160]}" + (f"\n   best section: {h['section']}" if h["section"] else "")
+                         for i, h in enumerate(hits, 1))
+    if name == "kb_get":
+        return brainkb.get(idx, args["key"], args.get("section"))
+    if name == "kb_list":
+        return brainkb.list_notes(idx, args.get("project"), args.get("type"))
+    if name == "kb_related":
+        return brainkb.related(idx, args["key"])
+    raise KeyError(name)
+
+
+def reply(msg_id, result=None, error=None):
+    out = {"jsonrpc": "2.0", "id": msg_id}
+    out["error" if error else "result"] = error or result
+    sys.stdout.write(json.dumps(out, ensure_ascii=False) + "\n")
+    sys.stdout.flush()
+
+
+def main():
+    for line in sys.stdin:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            msg = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        mid, method, params = msg.get("id"), msg.get("method"), msg.get("params") or {}
+        if mid is None:
+            continue  # notification
+        try:
+            if method == "initialize":
+                reply(mid, {"protocolVersion": params.get("protocolVersion", "2025-06-18"),
+                            "capabilities": {"tools": {}},
+                            "serverInfo": {"name": "brain", "version": "0.2.0"},
+                            "instructions": INSTRUCTIONS})
+            elif method == "tools/list":
+                reply(mid, {"tools": TOOLS})
+            elif method == "tools/call":
+                try:
+                    text = call(params.get("name"), params.get("arguments") or {})
+                    reply(mid, {"content": [{"type": "text", "text": text}], "isError": False})
+                except Exception as e:
+                    reply(mid, {"content": [{"type": "text", "text": f"brain error: {e!r}"}], "isError": True})
+            elif method == "ping":
+                reply(mid, {})
+            else:
+                reply(mid, error={"code": -32601, "message": f"method not found: {method}"})
+        except Exception:
+            reply(mid, error={"code": -32603, "message": traceback.format_exc()[-500:]})
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "brain": {
+      "command": "python3",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/bin/brain-mcp"
+      ]
+    }
+  }
+}
